@@ -34,6 +34,11 @@ public class TransactionService {
     }
     @Transactional
     public TransactionResponse create(UUID userId,CreateTransactionRequest request){
+        return toResponse(createEntity(userId, request));
+    }
+
+    @Transactional
+    public Transaction createEntity(UUID userId,CreateTransactionRequest request){
         AppUser user=users.findById(userId).orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Invalid session"));
         Category category=validateCategory(userId,request.categoryId(),request.type());
         if(request.amount().compareTo(java.math.BigDecimal.ZERO)<=0)
@@ -42,7 +47,11 @@ public class TransactionService {
             request.description().trim(),request.notes(),request.transactionDate());
         Transaction saved=transactions.save(transaction);
         publishPeriod(request.type(),userId,request.transactionDate());
-        return toResponse(saved);
+        return saved;
+    }
+
+    public TransactionResponse createRecurring(UUID userId, CreateTransactionRequest request) {
+        return create(userId, request);
     }
     @Transactional(readOnly=true)
     public TransactionResponse get(UUID userId,UUID id){

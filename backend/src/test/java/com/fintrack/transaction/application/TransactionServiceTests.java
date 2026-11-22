@@ -57,4 +57,27 @@ class TransactionServiceTests {
             .isInstanceOf(ResponseStatusException.class)
             .hasMessageContaining("404");
     }
+
+    @Test
+    void expenseCreationEvaluatesBudgetsWhileIncomeDoesNot() {
+        UUID userId=UUID.randomUUID();
+        AppUser user=new AppUser("test@example.com","hash","Test");
+        Category expense=new Category(user,"Food",Category.Type.EXPENSE,"#123456","circle");
+        Category income=new Category(user,"Salary",Category.Type.INCOME,"#123456","circle");
+        when(users.findById(userId)).thenReturn(Optional.of(user));
+        when(categories.findByIdAndUserId(expense.getId(),userId)).thenReturn(Optional.of(expense));
+        when(categories.findByIdAndUserId(income.getId(),userId)).thenReturn(Optional.of(income));
+        when(transactions.save(any(Transaction.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        TransactionService service=new TransactionService(transactions,categories,users,events,budgets);
+        LocalDate date=LocalDate.of(2026,11,22);
+
+        service.createEntity(userId,new CreateTransactionRequest(Transaction.Type.EXPENSE,
+            new BigDecimal("100.00"),expense.getId(),"Expense",null,date));
+        verify(budgets).evaluatePeriod(userId,date.withDayOfMonth(1));
+        verify(events).publishEvent(any(com.fintrack.budget.application.BudgetPeriodChangedEvent.class));
+
+        service.createEntity(userId,new CreateTransactionRequest(Transaction.Type.INCOME,
+            new BigDecimal("100.00"),income.getId(),"Income",null,date));
+        verifyNoMoreInteractions(budgets);
+    }
 }

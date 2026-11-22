@@ -60,7 +60,56 @@ public interface TransactionRepository extends JpaRepository<Transaction,UUID>, 
                                            @Param("fromDate") LocalDate fromDate,
                                            @Param("toDate") LocalDate toDate);
 
+    @Query("""
+        select c.id as categoryId, c.name as categoryName, c.color as categoryColor,
+               sum(t.amount) as total
+        from Transaction t join t.category c
+        where t.user.id = :userId
+          and t.type = :type
+          and t.transactionDate >= :fromDate
+          and t.transactionDate < :toDate
+        group by c.id, c.name, c.color
+        order by sum(t.amount) desc
+        """)
+    List<CategoryExpense> categoryBreakdown(@Param("userId") UUID userId,
+                                            @Param("type") Transaction.Type type,
+                                            @Param("fromDate") LocalDate fromDate,
+                                            @Param("toDate") LocalDate toDate);
+
+    interface DatedTotal {
+        LocalDate getDate();
+        Transaction.Type getType();
+        BigDecimal getTotal();
+    }
+
+    @Query("""
+        select t.transactionDate as date, t.type as type, sum(t.amount) as total
+        from Transaction t
+        where t.user.id = :userId
+          and t.transactionDate >= :fromDate
+          and t.transactionDate < :toDate
+        group by t.transactionDate, t.type
+        order by t.transactionDate
+        """)
+    List<DatedTotal> totalsByDate(@Param("userId") UUID userId,
+                                  @Param("fromDate") LocalDate fromDate,
+                                  @Param("toDate") LocalDate toDate);
+
     Page<Transaction> findByUserIdOrderByTransactionDateDescCreatedAtDesc(UUID userId, Pageable pageable);
+    Page<Transaction> findByUserIdAndTransactionDateBetween(UUID userId,LocalDate fromDate,LocalDate toDate,Pageable pageable);
+
+    @Query("""
+        select t from Transaction t
+        where t.user.id = :userId
+          and t.type = com.fintrack.transaction.domain.Transaction.Type.EXPENSE
+          and t.transactionDate >= :fromDate
+          and t.transactionDate <= :toDate
+        order by t.amount desc
+        """)
+    List<Transaction> highestExpenseTransactions(@Param("userId") UUID userId,
+                                                  @Param("fromDate") LocalDate fromDate,
+                                                  @Param("toDate") LocalDate toDate,
+                                                  Pageable pageable);
 
     @Query("""
         select coalesce(sum(t.amount),0) from Transaction t
