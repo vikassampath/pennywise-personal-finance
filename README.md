@@ -1,193 +1,128 @@
-# PennyWise — Secure Personal Finance Platform
+# PennyWise - Secure Personal Finance Platform
 
-Repository: https://github.com/vikassampath/pennywise-personal-finance
+[![Java](https://img.shields.io/badge/Java-25-orange)](#technology-stack)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.2-brightgreen)](#technology-stack)
+[![React](https://img.shields.io/badge/React-19-blue)](#technology-stack)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18.7-blue)](#technology-stack)
+[![License](https://img.shields.io/badge/license-not%20specified-lightgrey)](#license)
 
-## Project Overview
+PennyWise is a secure, multi-user personal finance platform built as a modular monolith. It
+helps users track income and expenses, manage budgets, save toward goals, schedule recurring
+transactions, analyze financial trends, and export financial reports.
 
-PennyWise is a secure, multi-user personal finance platform built as a modular monolith.
-The implemented application lets authenticated users record income and expenses, organize
-transactions with categories, view financial summaries and charts, and manage monthly budgets.
+The implementation is complete through **Phase 9**, with public deployment as Phase 10 pending.
 
-The project is under active development. It currently covers Phases 1–5 and is not production-ready.
+## Overall Progress
 
-## Key Features
+**Overall project progress: 9/10 phases - 90%**
+
+```text
+[█████████░] 90%
+```
+
+- [x] Phase 1 - Project Foundation and Setup
+- [x] Phase 2 - Authentication and JWT Security
+- [x] Phase 3 - Transactions and Categories
+- [x] Phase 4 - Dashboard and Financial Calculations
+- [x] Phase 5 - Budgets and Spending Alerts
+- [x] Phase 6 - Savings Goals and Recurring Transactions
+- [x] Phase 7 - Advanced Analytics and Financial Reports
+- [x] Phase 8 - Testing and Security Hardening
+- [x] Phase 9 - Docker and CI/CD
+- [ ] Phase 10 - Deployment and Portfolio Presentation
+
+## Features
+
+### Authentication and Security
 
 - Custom registration and login
-- RS256 access tokens and rotating opaque refresh tokens
 - Argon2id password hashing
-- User-owned categories and transactions
-- Transaction pagination, filtering, search, and sorting
-- Monthly dashboard summaries and six-month trends
-- Income-versus-expense and expense-category charts
-- Overall and category monthly budgets
+- RS256 access JWTs with issuer and audience validation
+- Rotating opaque refresh tokens stored only as SHA-256 hashes
+- Refresh reuse detection and token-family revocation
+- Secure HttpOnly refresh cookies
+- CSRF protection for state-changing cookie-authenticated requests
+- Ownership checks for all user financial resources
+- Instance-local authentication rate limiting
+
+### Finance Management
+
+- Income and expense transactions
+- User-owned income and expense categories
+- Pagination, filtering, sorting, and date ranges
+- Monthly and category budgets
 - 80% warning and 100% exceeded budget alerts
-- Protected frontend routes and in-memory access-token state
+- Dashboard totals, trends, and recent activity
+
+### Savings and Recurring Transactions
+
+- Savings goals with active, paused, completed, and archived states
+- Atomic add/withdraw contribution ledger
+- Pessimistic locking for contribution updates
+- Reopening a completed goal after withdrawal
+- Daily, weekly, monthly, and yearly recurring definitions
+- Interval and month-end-aware scheduling
+- Catch-up processing and unique occurrence prevention
+
+### Advanced Analytics and Reports
+
+- Financial summaries and savings rates
+- Daily, weekly, monthly, and yearly cash flow
+- Category spending totals and percentages
+- Period comparison calculations
+- Budget and savings performance
+- Monthly, annual, expense, income, budget, and savings reports
+- UTF-8 CSV exports with formula-injection protection
+- Bounded 200-row transaction CSV export
 
 ## Technology Stack
 
-### Backend
+| Area | Technology |
+| --- | --- |
+| Backend | Java 25, Spring Boot 4.1.2, Spring Security, Spring Data JPA |
+| Database | PostgreSQL 18.7, Flyway |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS 4 |
+| Frontend State | TanStack Query, React Hook Form, Zod |
+| Charts | Recharts |
+| Tests | JUnit 5, Mockito, Testcontainers, Vitest, React Testing Library, Playwright |
+| Containers | Docker, Docker Compose, Nginx |
+| CI | GitHub Actions |
 
-- Java 25
-- Spring Boot 4.1.2
-- Spring Security
-- Spring Data JPA and Hibernate
-- PostgreSQL 18
-- Maven
-- Flyway
-- Nimbus JOSE JWT
-- Argon2id
-- JUnit 5 and Mockito
+## Architecture
 
-### Frontend
-
-- React
-- TypeScript
-- Vite
-- Tailwind CSS 4
-- React Router
-- TanStack Query
-- Axios
-- React Hook Form
-- Zod
-- Recharts
-- Lucide React
-- Vitest
-
-Testing libraries include Spring Boot Test and Testcontainers dependencies. React Testing
-Library is installed; the service-level Vitest suite is configured.
-
-### Infrastructure
-
-- Docker and Docker Compose
-- PostgreSQL 18.7
-
-GitHub Actions is not currently configured in the repository.
-
-## Architecture Overview
-
-The backend follows a modular monolith structure:
-
-```text
-React UI
-  -> Axios API client
-  -> Spring Security / JWT
-  -> REST controllers
-  -> application services
-  -> Spring Data repositories
-  -> PostgreSQL
+```mermaid
+flowchart LR
+    Browser[React browser] --> Nginx[Nginx SPA and API proxy]
+    Nginx --> Backend[Spring Boot modular monolith]
+    Backend --> PostgreSQL[(PostgreSQL 18)]
+    Backend --> JWT[RS256 JWT keys]
+    Backend --> Flyway[Flyway migrations]
 ```
 
-Backend ownership is derived from the authenticated JWT subject. Controllers and services
-reject or hide records owned by another user. Financial values use `BigDecimal` and
-`NUMERIC(19,2)`.
+The backend is organized into modular packages such as authentication, user, category,
+transaction, budget, savings, analytics, report, and notification. Financial values use
+`BigDecimal` in Java and `NUMERIC(19,2)` in PostgreSQL.
 
 ## Project Structure
 
 ```text
 .github/
+  workflows/
 backend/
   src/main/java/com/fintrack/
   src/main/resources/db/migration/
-  src/test/
-docs/
+  src/test/java/com/fintrack/
+  Dockerfile
 frontend/
   src/modules/
+  e2e/
+  Dockerfile
+  nginx.conf
+docs/
 infra/
+  compose.yaml
+  compose.full.yaml
 ```
-
-## Development Progress
-
-Overall Progress: 5/10 phases completed — 50%
-
-[█████░░░░░] 50%
-
-| Phase | Name | Status |
-|---|---|---|
-| 1 | Project Foundation and Setup | Complete |
-| 2 | Authentication and JWT Security | Complete |
-| 3 | Transactions and Categories | Complete |
-| 4 | Dashboard and Financial Calculations | Complete |
-| 5 | Budgets and Spending Alerts | Complete |
-| 6 | Savings Goals and Recurring Transactions | Upcoming |
-| 7 | Advanced Analytics and Financial Reports | Planned |
-| 8 | Testing and Security Hardening | Planned |
-| 9 | Docker and CI/CD | Planned |
-| 10 | Deployment and Portfolio Presentation | Planned |
-
-- [x] Phase 1 — Project Foundation and Setup
-- [x] Phase 2 — Authentication and JWT Security
-- [x] Phase 3 — Transactions and Categories
-- [x] Phase 4 — Dashboard and Financial Calculations
-- [x] Phase 5 — Budgets and Spending Alerts
-- [ ] Phase 6 — Savings Goals and Recurring Transactions
-- [ ] Phase 7 — Advanced Analytics and Financial Reports
-- [ ] Phase 8 — Testing and Security Hardening
-- [ ] Phase 9 — Docker and CI/CD
-- [ ] Phase 10 — Deployment and Portfolio Presentation
-
-### Phase descriptions
-
-- **Phase 1:** Java, React, PostgreSQL, Docker, Maven, Flyway, health, and project structure.
-- **Phase 2:** Registration, login, Argon2id, RS256 JWTs, refresh rotation, logout, CSRF, and protected routes.
-- **Phase 3:** Income/expense categories and owned transaction CRUD with filters and pagination.
-- **Phase 4:** Monthly summary cards, recent transactions, trends, and expense charts.
-- **Phase 5:** Overall/category budgets, utilization, 80% warnings, exceeded alerts, and read state.
-- **Phase 6:** Not yet implemented: savings goals and recurring transactions.
-- **Phase 7:** Not yet implemented: advanced analytics and reports.
-- **Phase 8:** Planned test expansion and security hardening.
-- **Phase 9:** Planned CI/CD and Docker workflow completion.
-- **Phase 10:** Planned deployment and portfolio presentation.
-
-## Completed Features
-
-### Phase 1
-
-- Spring Boot 4.1.2 backend
-- Java 25 project configuration
-- React, TypeScript, Vite, and Tailwind CSS frontend
-- PostgreSQL 18 Docker Compose setup
-- Flyway migrations
-- Public health endpoint
-
-### Phase 2
-
-- Registration and login
-- RS256-signed access JWTs
-- Argon2id password hashes
-- Rotating opaque refresh-token cookies
-- Refresh reuse detection
-- Logout and logout-all
-- Cookie CSRF protection
-- Protected React routes
-- Access tokens stored in memory only
-
-### Phase 3
-
-- Category creation, update, and safe deactivation
-- Transaction create, read, update, and delete
-- Positive BigDecimal amounts
-- Category ownership and type validation
-- Pagination, search, date range, category, and transaction-type filters
-
-### Phase 4
-
-- Monthly income and expense totals
-- Net cash flow and savings-rate calculations
-- Net balance label for recorded transactions
-- Recent transactions
-- Six-month trend data
-- Expense category breakdown
-- Recharts dashboard visualizations
-
-### Phase 5
-
-- Overall monthly budgets
-- Expense-category budgets
-- Utilization and remaining amounts
-- Warning at 80% and exceeded state at 100%
-- Persistent budget alerts
-- Alert listing and mark-as-read
-- Automatic budget evaluation after expense transaction changes
 
 ## API Overview
 
@@ -197,188 +132,155 @@ Authentication:
 - `POST /api/v1/auth/login`
 - `POST /api/v1/auth/refresh`
 - `POST /api/v1/auth/logout`
-- `POST /api/v1/auth/logout-all`
 - `GET /api/v1/auth/me`
 - `GET /api/v1/auth/csrf`
 
-Categories and transactions:
+Core resources:
 
 - `/api/v1/categories`
 - `/api/v1/transactions`
-
-Dashboard and analytics:
-
-- `GET /api/v1/dashboard/summary`
-- `GET /api/v1/dashboard/recent-transactions`
-- `GET /api/v1/analytics/monthly-trend`
-- `GET /api/v1/analytics/expense-breakdown`
-- `GET /api/v1/analytics/income-expense`
-
-Budgets and alerts:
-
 - `/api/v1/budgets`
-- `/api/v1/budgets/summary`
 - `/api/v1/budget-alerts`
-- `PATCH /api/v1/budget-alerts/{id}/read`
+- `/api/v1/savings-goals`
+- `/api/v1/recurring-transactions`
 
-## Database and Migrations
+Analytics and reports:
 
-PostgreSQL is the application database. Flyway migrations are stored in
-`backend/src/main/resources/db/migration`.
+- `/api/v1/analytics/financial-summary`
+- `/api/v1/analytics/cash-flow`
+- `/api/v1/analytics/category-spending`
+- `/api/v1/analytics/period-comparison`
+- `/api/v1/analytics/budget-performance`
+- `/api/v1/analytics/savings-performance`
+- `/api/v1/reports/monthly`
+- `/api/v1/reports/annual`
+- `/api/v1/reports/expenses`
+- `/api/v1/reports/income`
+- `/api/v1/reports/budgets`
+- `/api/v1/reports/savings`
+- `/api/v1/reports/export`
 
-- V1: Core finance schema
-- V2: Authentication fields
-- V3: Normalized email support
-- V4: Category UI metadata
-- V5: Budget alerts
+## Docker and Full-Stack Startup
 
-V1–V5 are applied migrations and are not edited.
+Copy the placeholder environment file:
 
-## Security Features
-
-- Argon2id password hashing
-- RS256 access JWT signing with external RSA key material
-- SHA-256-hashed opaque refresh tokens
-- Refresh-token rotation and family reuse detection
-- HttpOnly refresh cookies
-- Configurable Secure and SameSite cookie settings
-- Cookie CSRF protection
-- Explicit configured CORS origin
-- Authenticated JWT subject used for ownership
-- User-owned repository lookups
-- Composite category ownership enforcement
-- No access or refresh token storage in browser local/session storage
-
-RSA private keys and the `.env` file are ignored by Git.
-
-## Prerequisites
-
-- Java 25
-- Maven 3.9+
-- Node.js 22+
-- Docker Desktop or Docker Engine with Compose
-- PostgreSQL 18.7 through Docker Compose, or another compatible PostgreSQL instance
-
-## Environment Configuration
-
-Copy `.env.example` to `.env` and replace placeholders locally.
-
-```dotenv
-POSTGRES_PASSWORD=replace-with-a-local-development-password
-POSTGRES_PORT=5432
-JWT_PRIVATE_KEY_PATH=../.secrets/jwt-private.pem
-JWT_PUBLIC_KEY_PATH=../.secrets/jwt-public.pem
-JWT_ISSUER=http://localhost:8080
-JWT_AUDIENCE=finance-api
-FRONTEND_ORIGIN=http://localhost:5173
-SECURE_COOKIES=false
-REFRESH_COOKIE_SAME_SITE=Lax
+```powershell
+Copy-Item .env.example .env
 ```
 
-Never commit `.env`, `.secrets/`, private RSA keys, or real database credentials.
+Replace only local placeholder values. RSA private/public key files belong under `.secrets/`
+and must not be committed or copied into a Docker image.
 
-## Running the Application Locally
-
-The backend is configured for port `8080`; port `18080` may be used if port 8080 is occupied.
-The Vite frontend runs on port `5173`.
-
-Start PostgreSQL:
+Start PostgreSQL only:
 
 ```powershell
 docker compose --env-file .env -f infra/compose.yaml up -d postgres
-docker compose --env-file .env -f infra/compose.yaml ps
 ```
 
-Generate local RSA keys:
+Start the full application:
+
+```powershell
+$env:APP_PORT="18081"
+docker compose --env-file .env -f infra/compose.full.yaml up -d --build
+```
+
+Open `http://localhost:18081`.
+
+Stop containers without deleting PostgreSQL data:
+
+```powershell
+docker compose --env-file .env -f infra/compose.full.yaml down
+```
+
+Do not run `docker compose down -v` or remove Docker volumes during normal development.
+
+## Local Development
+
+Backend:
 
 ```powershell
 cd backend
 $env:JAVA_HOME="C:\Users\vikas\.jdk\jdk-25"
-.\mvnw.cmd compile
-& "$env:JAVA_HOME\bin\java.exe" -cp target\classes com.fintrack.security.KeyMaterialGenerator ..\.secrets
-```
-
-Start the backend:
-
-```powershell
-cd backend
-$env:DB_URL="jdbc:postgresql://localhost:5432/finance_db?TimeZone=UTC"
-$env:DB_USERNAME="finance_app"
-$env:DB_PASSWORD="<local-placeholder>"
-$env:JWT_PRIVATE_KEY_PATH="..\.secrets\jwt-private.pem"
-$env:JWT_PUBLIC_KEY_PATH="..\.secrets\jwt-public.pem"
+$env:Path="$env:JAVA_HOME\bin;$env:Path"
 .\mvnw.cmd spring-boot:run
 ```
 
-Start the frontend:
+Frontend:
 
 ```powershell
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
-## Running Backend Tests
+## Testing
+
+Backend:
 
 ```powershell
 cd backend
-$env:DB_URL="jdbc:postgresql://localhost:5432/finance_db?TimeZone=UTC"
-$env:DB_USERNAME="finance_app"
-$env:DB_PASSWORD="<local-placeholder>"
-$env:JWT_PRIVATE_KEY_PATH="..\.secrets\jwt-private.pem"
-$env:JWT_PUBLIC_KEY_PATH="..\.secrets\jwt-public.pem"
 .\mvnw.cmd clean verify
 ```
 
-## Running Frontend Tests
+Frontend:
 
 ```powershell
 cd frontend
+npm ci
 npm test
+npm run test:e2e
 npm run build
 ```
 
-## Docker Setup
+The Playwright configuration verifies critical container journeys, including login-page
+loading, protected-route redirects, React Router fallbacks, and real registration through
+the application API.
 
-The Compose configuration starts PostgreSQL 18.7 with a persistent named volume and health check.
+## Database and Flyway
 
-```powershell
-docker compose --env-file .env -f infra/compose.yaml up -d postgres
-docker compose --env-file .env -f infra/compose.yaml ps
-```
+The existing schema is managed by Flyway migrations V1 through V7. Migrations V1–V7 are
+applied and not modified. The application uses `ddl-auto=validate`; schema changes must be
+introduced by a new versioned migration.
 
-## Roadmap
+## GitHub Actions
 
-Phases 1–5 are implemented. Phase 6 is the next development target and will cover savings
-goals and recurring transactions. Advanced analytics, reports, security hardening, CI/CD,
-and deployment remain future work.
+[.github/workflows/ci.yml](.github/workflows/ci.yml) defines backend, frontend, Playwright,
+Docker build, npm audit, secret-pattern, and critical container image scan jobs.
 
-## Current Limitations
+The workflow is locally implemented and validated. Its first GitHub execution is pending
+after repository push.
 
-- Savings goals are not implemented.
-- Recurring transactions are not implemented.
-- Advanced analytics reports are not implemented.
-- GitHub Actions is not configured.
-- Browser Playwright coverage is not configured.
-- The application is not described as production-ready.
-- The Vite build currently includes a large-chunk advisory.
+## Environment Configuration
 
-## Future Enhancements
+Important variables include:
 
-- Savings goals and recurring contributions
-- CSV and PDF reports
-- Advanced analytics
-- Broader automated browser testing
-- GitHub Actions CI/CD
-- Deployment automation
-- Production secret-management configuration
+| Variable | Purpose |
+| --- | --- |
+| `POSTGRES_PASSWORD` | PostgreSQL application password |
+| `POSTGRES_DB` | PostgreSQL database name |
+| `POSTGRES_USER` | PostgreSQL application user |
+| `APP_PORT` | Host port for the full application |
+| `JWT_PRIVATE_KEY_PATH` | Runtime private RSA key path |
+| `JWT_PUBLIC_KEY_PATH` | Runtime public RSA key path |
+| `JWT_ISSUER` | Expected JWT issuer |
+| `JWT_AUDIENCE` | Expected JWT audience |
+| `FRONTEND_ORIGIN` | Trusted browser origin |
+| `SECURE_COOKIES` | Secure refresh-cookie setting |
 
-## Contributing
+## Known Limitations
 
-Contributions should preserve the modular-monolith architecture, ownership-aware queries,
-Flyway migration rules, and existing authentication and financial calculation conventions.
-Do not commit secrets or generated build output.
+- GitHub Actions is configured but has not yet had its first GitHub-hosted run.
+- Playwright currently covers five container acceptance journeys, not exhaustive browser coverage.
+- Authentication rate limiting is instance-local and not distributed.
+- Transaction CSV export is bounded to 200 rows.
+- Public deployment has not been completed.
+- No public hosting provider or deployment URL is configured.
+
+## Future Roadmap
+
+Phase 10 is reserved for deployment and portfolio presentation. It may cover public hosting,
+production secrets, HTTPS, release automation, monitoring, and portfolio documentation.
 
 ## License
 
-No license file is currently included. Add a license before reusing or distributing the project.
+No license has been specified. Add a license before permitting reuse or redistribution.

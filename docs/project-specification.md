@@ -480,6 +480,63 @@ All endpoints use JSON DTOs, except report downloads. IDs are UUIDs. Protected e
 | GET | /api/v1/savings-goals/{id} | Read an owned goal |
 | PATCH | /api/v1/savings-goals/{id} | Update an owned goal |
 | DELETE | /api/v1/savings-goals/{id} | Delete an owned goal |
+| PATCH | /api/v1/savings-goals/{id}/pause | Pause an owned goal |
+| PATCH | /api/v1/savings-goals/{id}/resume | Resume an owned goal |
+| PATCH | /api/v1/savings-goals/{id}/archive | Archive an owned goal |
+| POST | /api/v1/savings-goals/{id}/contributions | Add a contribution |
+| POST | /api/v1/savings-goals/{id}/withdrawals | Withdraw from a goal |
+| GET | /api/v1/savings-goals/{id}/contributions | List contribution history |
+
+### Recurring Transactions
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | /api/v1/recurring-transactions | List owned recurring definitions |
+| POST | /api/v1/recurring-transactions | Create a recurring definition |
+| PUT | /api/v1/recurring-transactions/{id} | Update an owned definition |
+| PATCH | /api/v1/recurring-transactions/{id}/pause | Pause processing |
+| PATCH | /api/v1/recurring-transactions/{id}/resume | Resume processing |
+| POST | /api/v1/recurring-transactions/{id}/skip | Skip the next occurrence |
+| GET | /api/v1/recurring-transactions/{id}/occurrences | List execution history |
+| DELETE | /api/v1/recurring-transactions/{id} | Delete an owned definition |
+
+### Advanced Analytics
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | /api/v1/analytics/financial-summary | Date-range financial totals and averages |
+| GET | /api/v1/analytics/cash-flow | Daily, weekly, monthly, or yearly cash flow |
+| GET | /api/v1/analytics/category-spending | Owned income or expense category totals |
+| GET | /api/v1/analytics/period-comparison | Absolute and percentage period changes |
+| GET | /api/v1/analytics/budget-performance | Read-only budget utilization |
+| GET | /api/v1/analytics/savings-performance | Goal and contribution performance |
+
+### Reports
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| GET | /api/v1/reports/monthly | Monthly report preview |
+| GET | /api/v1/reports/annual | Annual report preview |
+| GET | /api/v1/reports/expenses | Expense report preview |
+| GET | /api/v1/reports/income | Income report preview |
+| GET | /api/v1/reports/budgets | Budget report preview |
+| GET | /api/v1/reports/savings | Savings report preview |
+| GET | /api/v1/reports/export | UTF-8 CSV export |
+
+Phase 7 calculations use `BigDecimal` and Asia/Kolkata date boundaries. Savings rate is
+`(income - expenses) / income * 100`; it is `0.00` when income is zero. Percentage
+changes are omitted from a baseline of zero to avoid mathematically misleading values.
+CSV exports use bounded transaction queries, escape commas/quotes/newlines, and include
+only the authenticated user's records.
+
+### Phase 6 Verification
+
+- Flyway migrations V1–V7 are applied; V1–V6 are immutable and V7 protects recurring history.
+- Hibernate `ddl-auto=validate` succeeds against the PostgreSQL 18 schema.
+- Savings contributions use pessimistic locking and maintain a complete ADD/WITHDRAW ledger.
+- Recurring occurrence processing uses the unique `(recurring_transaction_id, scheduled_date)` key.
+- Scheduler processing uses Asia/Kolkata, bounded catch-up, end-date guards, and transaction-budget reuse.
+- The frontend provides savings-goal and recurring-transaction pages at `/savings-goals` and `/recurring-transactions`.
 
 ### Analytics and Dashboard
 
@@ -546,6 +603,40 @@ All endpoints use JSON DTOs, except report downloads. IDs are UUIDs. Protected e
 - Coverage is measured for authentication and financial business rules.
 - No known critical security findings may be accepted.
 - Builds and migrations must pass before merge.
+
+### Phase 9 Docker and CI/CD
+
+- The backend uses a Java 25 multi-stage Dockerfile and runs as a non-root user.
+- The frontend uses Node for build and nginx-unprivileged for runtime.
+- `infra/compose.full.yaml` provides PostgreSQL, backend, and frontend services with health checks.
+- The existing PostgreSQL named volume is reused externally.
+- Nginx proxies `/api` to the backend and provides React Router fallback.
+- Containers use `no-new-privileges`, dropped capabilities, and read-only root filesystems.
+- `.github/workflows/ci.yml` runs backend tests, frontend tests/build, Playwright, Docker builds,
+  npm audit, secret-pattern checks, and critical Trivy image scans.
+
+### Phase 9 Acceptance
+
+- `http://localhost:18081` exposes the full-stack frontend and `/api` reverse proxy.
+- PostgreSQL, backend, and frontend containers passed health checks.
+- Synthetic registration, login, `/auth/me`, category lookup, expense creation, retrieval,
+  logout, and refresh rejection passed through Nginx.
+- The synthetic transaction remained queryable after backend, frontend, and PostgreSQL restart.
+- Playwright 5-test container coverage passed on the localhost origin.
+- GitHub Actions YAML is locally parsed and Compose-integrated; actual GitHub job execution
+  requires a repository push.
+
+### Phase 8 Verification
+
+- PostgreSQL-backed Testcontainers coverage verifies V1–V7 migrations and concurrent savings
+  contributions.
+- The backend suite contains 31 unit/integration tests.
+- Frontend Vitest and React Testing Library coverage includes authentication and service flows.
+- Playwright Chromium coverage verifies login, registration validation, and protected-route behavior.
+- CSV exports neutralize spreadsheet formula prefixes.
+- Authentication POST endpoints use an instance-local 10-request-per-minute abuse limit.
+- Security headers and no-store API caching are applied; detailed limitations are recorded in
+  `docs/security-review.md`.
 - Docker Compose smoke tests verify service startup.
 - End-to-end tests cover a representative transaction and reporting workflow.
 
