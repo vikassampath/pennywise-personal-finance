@@ -149,7 +149,7 @@ jobs:
         run: |
           POSTGRES_PASSWORD=test-only-placeholder docker compose --env-file .env.example -f infra/compose.full.yaml config
       - name: Scan backend image
-        uses: aquasecurity/trivy-action@0.33.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: image
           image-ref: pennywise/backend:ci
@@ -157,7 +157,7 @@ jobs:
           exit-code: '1'
           severity: CRITICAL
       - name: Scan frontend image
-        uses: aquasecurity/trivy-action@0.33.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: image
           image-ref: pennywise/frontend:ci
