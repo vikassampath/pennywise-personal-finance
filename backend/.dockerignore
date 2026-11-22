@@ -1,0 +1,11 @@
+.git
+.github
+.env
+.env.*
+.secrets
+*.pem
+target
+src/test/resources
+**/*.log
+.idea
+.vscode

@@ -1,0 +1,186 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pennywise-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:18.7
+        env:
+          POSTGRES_DB: finance_db
+          POSTGRES_USER: finance_app
+          POSTGRES_PASSWORD: test-only-placeholder
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U finance_app -d finance_db"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - name: Generate test RSA keys
+        run: |
+          mkdir -p .secrets
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out .secrets/jwt-private.pem
+          openssl pkey -in .secrets/jwt-private.pem -pubout -out .secrets/jwt-public.pem
+      - name: Run backend verification
+        env:
+          DB_URL: jdbc:postgresql://localhost:5432/finance_db?TimeZone=UTC
+          DB_USERNAME: finance_app
+          DB_PASSWORD: test-only-placeholder
+          JWT_PRIVATE_KEY_PATH: ../.secrets/jwt-private.pem
+          JWT_PUBLIC_KEY_PATH: ../.secrets/jwt-public.pem
+        run: cd backend && ./mvnw clean verify
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: backend-test-reports
+          path: backend/target/surefire-reports/
+          if-no-files-found: ignore
+
+  frontend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+      - name: TypeScript checks
+        working-directory: frontend
+        run: npx tsc --noEmit -p tsconfig.app.json && npx tsc --noEmit -p tsconfig.node.json
+      - name: Vitest
+        working-directory: frontend
+        run: npm test
+      - name: Production build
+        working-directory: frontend
+        run: npm run build
+
+  playwright:
+    needs: frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: cd frontend && npm ci
+      - run: cd frontend && npx playwright install --with-deps chromium
+      - name: Generate test RSA keys
+        run: |
+          mkdir -p .secrets
+          openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out .secrets/jwt-private.pem
+          openssl pkey -in .secrets/jwt-private.pem -pubout -out .secrets/jwt-public.pem
+      - name: Start container stack
+        env:
+          POSTGRES_PASSWORD: test-only-placeholder
+          APP_PORT: 18081
+        run: docker compose --env-file .env.example -f infra/compose.full.yaml up -d --build
+      - name: Wait for stack health
+        run: |
+          timeout 120 bash -c 'until curl -fsS http://localhost:18081/api/v1/health >/dev/null; do sleep 3; done'
+      - run: cd frontend && npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-results
+          path: frontend/test-results/
+          if-no-files-found: ignore
+      - name: Stop container stack
+        if: always()
+        run: docker compose --env-file .env.example -f infra/compose.full.yaml down
+
+  docker:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: backend/Dockerfile
+          push: false
+          load: true
+          tags: pennywise/backend:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=min
+      - name: Build frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: frontend/Dockerfile
+          push: false
+          load: true
+          tags: pennywise/frontend:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=min
+      - name: Validate Compose
+        run: |
+          POSTGRES_PASSWORD=test-only-placeholder docker compose --env-file .env.example -f infra/compose.full.yaml config
+      - name: Scan backend image
+        uses: aquasecurity/trivy-action@0.33.0
+        with:
+          scan-type: image
+          image-ref: pennywise/backend:ci
+          format: table
+          exit-code: '1'
+          severity: CRITICAL
+      - name: Scan frontend image
+        uses: aquasecurity/trivy-action@0.33.0
+        with:
+          scan-type: image
+          image-ref: pennywise/frontend:ci
+          format: table
+          exit-code: '1'
+          severity: CRITICAL
+
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Production npm audit
+        working-directory: frontend
+        run: npm ci && npm audit --omit=dev
+      - name: Scan repository for private key material
+        run: |
+          if grep -R --exclude-dir=.git --exclude-dir=node_modules --exclude-dir=target -El 'BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY' .; then
+            echo "Potential secret material found"
+            exit 1
+          fi
