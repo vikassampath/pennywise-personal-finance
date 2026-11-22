@@ -1,4 +1,4 @@
-# PennyWise - Secure Personal Finance Platform
+# PennyWise - Secure Personal Finance Platform.
 
 [![Java](https://img.shields.io/badge/Java-25-orange)](#technology-stack)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.2-brightgreen)](#technology-stack)
