@@ -1,0 +1,2 @@
+export type MonthlyReport={startDate:string;endDate:string;income:string;expenses:string;netCashFlow:string;savingsRate:string;categories:{categoryId:string|null;categoryName:string;amount:string;percentage:string}[];transactionCount:number}
+export type AnnualReport={startDate:string;endDate:string;income:string;expenses:string;netCashFlow:string;months:{period:string;income:string;expenses:string;netCashFlow:string}[];categories:{categoryId:string|null;categoryName:string;amount:string;percentage:string}[]}

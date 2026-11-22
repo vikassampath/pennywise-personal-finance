@@ -12,13 +12,19 @@ import { TransactionsPage } from './modules/transactions/pages/TransactionsPage'
 import { CategoriesPage } from './modules/categories/pages/CategoriesPage'
 import { BudgetAlertsPage } from './modules/notification/pages/BudgetAlertsPage'
 import { useBudgetAlerts } from './modules/notification/hooks/useBudgetAlerts'
+import { ReportsPage } from './modules/reports/pages/ReportsPage'
+import { SavingsGoalsPage } from './modules/savings/pages/SavingsGoalsPage'
+import { RecurringTransactionsPage } from './modules/recurring/pages/RecurringTransactionsPage'
 
 const navigation = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard },
   { to: '/transactions', label: 'Transactions', icon: WalletCards },
   { to: '/categories', label: 'Categories', icon: Tags },
   { to: '/budgets', label: 'Budgets', icon: PiggyBank },
+  { to: '/savings-goals', label: 'Savings goals', icon: PiggyBank },
+  { to: '/recurring-transactions', label: 'Recurring', icon: WalletCards },
   { to: '/analytics', label: 'Analytics', icon: BarChart3 },
+  { to: '/reports', label: 'Reports', icon: WalletCards },
   { to: '/settings', label: 'Settings', icon: Settings },
 ]
 
@@ -35,5 +41,5 @@ function Shell() {
 }
 
 export default function App() {
-  return <BrowserRouter><Routes><Route path="/login" element={<LoginPage />} /><Route path="/register" element={<RegisterPage />} /><Route element={<ProtectedRoute />}><Route element={<Shell />}><Route path="/" element={<DashboardPage />} /><Route path="/transactions" element={<TransactionsPage />} /><Route path="/categories" element={<CategoriesPage />} /><Route path="/budgets" element={<BudgetsPage />} /><Route path="/alerts" element={<BudgetAlertsPage />} /><Route path="/analytics" element={<AnalyticsPage />} /><Route path="/settings" element={<SettingsPage />} /></Route></Route></Routes></BrowserRouter>
+  return <BrowserRouter><Routes><Route path="/login" element={<LoginPage />} /><Route path="/register" element={<RegisterPage />} /><Route element={<ProtectedRoute />}><Route element={<Shell />}><Route path="/" element={<DashboardPage />} /><Route path="/transactions" element={<TransactionsPage />} /><Route path="/categories" element={<CategoriesPage />} /><Route path="/budgets" element={<BudgetsPage />} /><Route path="/savings-goals" element={<SavingsGoalsPage />} /><Route path="/recurring-transactions" element={<RecurringTransactionsPage />} /><Route path="/alerts" element={<BudgetAlertsPage />} /><Route path="/analytics" element={<AnalyticsPage />} /><Route path="/reports" element={<ReportsPage />} /><Route path="/settings" element={<SettingsPage />} /></Route></Route></Routes></BrowserRouter>
 }

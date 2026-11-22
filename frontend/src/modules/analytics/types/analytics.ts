@@ -1,0 +1,11 @@
+export type FinancialSummary = { startDate:string; endDate:string; totalIncome:string; totalExpenses:string; netCashFlow:string; savingsAmount:string; savingsRate:string; averageDailySpending:string; averageMonthlyIncome:string; averageMonthlyExpenses:string; highestExpense:string; transactionCount:number; incomeExpenseRatio:string }
+export type CashFlowPoint = { period:string; income:string; expenses:string; netCashFlow:string }
+export type CashFlow = { grouping:string; startDate:string; endDate:string; points:CashFlowPoint[] }
+export type CategoryPoint = { categoryId:string|null; categoryName:string; categoryColor:string; amount:string; percentage:string; trend:string }
+export type CategoryAnalysis = { startDate:string; endDate:string; transactionType:string; total:string; categories:CategoryPoint[] }
+export type ChangeValue = { absolute:string; percentage:string; increased:boolean }
+export type PeriodComparison = { currentStart:string; currentEnd:string; previousStart:string; previousEnd:string; income:ChangeValue; expenses:ChangeValue; netCashFlow:ChangeValue; savingsRate:ChangeValue; categories:{categoryId:string;categoryName:string;spending:ChangeValue}[] }
+export type BudgetPerformanceItem = { budgetId:string; categoryId:string|null; categoryName:string; budgeted:string; spent:string; remaining:string; utilization:string; status:string }
+export type BudgetPerformance = { totalBudgeted:string; totalSpent:string; remaining:string; overallUtilization:string; onTrack:number; warning:number; exceeded:number; budgets:BudgetPerformanceItem[] }
+export type SavingsGoalPerformance = { goalId:string; name:string; targetAmount:string; currentAmount:string; progress:string; status:string; contributions:string; withdrawals:string }
+export type SavingsPerformance = { totalTarget:string; totalSaved:string; overallProgress:string; activeGoals:number; completedGoals:number; pausedGoals:number; contributions:string; withdrawals:string; goals:SavingsGoalPerformance[] }
