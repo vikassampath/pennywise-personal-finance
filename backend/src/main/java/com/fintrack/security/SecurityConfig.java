@@ -17,10 +17,33 @@ import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.web.cors.*;
 import java.util.List;
+import jakarta.servlet.*;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.core.annotation.Order;
+import org.springframework.web.filter.OncePerRequestFilter;
+import java.io.IOException;
 
 @Configuration
 @EnableConfigurationProperties(JwtProperties.class)
 public class SecurityConfig {
+    @Bean
+    @Order(1)
+    OncePerRequestFilter securityHeadersFilter() {
+        return new OncePerRequestFilter() {
+            @Override
+            protected void doFilterInternal(jakarta.servlet.http.HttpServletRequest request,
+                                            jakarta.servlet.http.HttpServletResponse response,
+                                            FilterChain filterChain) throws ServletException, IOException {
+                response.setHeader("X-Content-Type-Options","nosniff");
+                response.setHeader("X-Frame-Options","DENY");
+                response.setHeader("Referrer-Policy","no-referrer");
+                response.setHeader("Permissions-Policy","camera=(), microphone=(), geolocation=()");
+                if(request.getRequestURI().startsWith("/api/"))
+                    response.setHeader("Cache-Control","no-store");
+                filterChain.doFilter(request,response);
+            }
+        };
+    }
     @Bean
     PasswordEncoder passwordEncoder() {
         return Argon2PasswordEncoder.defaultsForSpringSecurity_v5_8();
@@ -48,7 +71,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http) {
+    public SecurityFilterChain securityFilterChain(HttpSecurity http,AuthRateLimitFilter authRateLimitFilter) {
         http
             .cors(Customizer.withDefaults())
             .csrf(csrf -> csrf
@@ -59,6 +82,7 @@ public class SecurityConfig {
                 session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers(
+                    "/error",
                     "/api/v1/health",
                     "/actuator/health",
                     "/actuator/health/**",
@@ -70,6 +94,7 @@ public class SecurityConfig {
                 ).permitAll()
                 .anyRequest().authenticated());
         http.oauth2ResourceServer(oauth -> oauth.jwt(Customizer.withDefaults()));
+        http.addFilterBefore(authRateLimitFilter,org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter.class);
         return http.build();
     }
 }
