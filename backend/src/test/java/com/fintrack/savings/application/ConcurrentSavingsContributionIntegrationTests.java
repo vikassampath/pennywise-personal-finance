@@ -50,6 +50,8 @@ class ConcurrentSavingsContributionIntegrationTests {
     void concurrentAddsAndWithdrawalKeepDatabaseStateConsistent() throws Exception {
         AppUser user=users.save(new AppUser("phase8-"+java.util.UUID.randomUUID()+"@example.com","hash","Phase 8"));
         SavingsGoal goal=goals.save(new SavingsGoal(user,"Concurrent goal","",new BigDecimal("100.00"),null));
+        service.contribute(user.getId(),goal.getId(),new ContributionRequest(new BigDecimal("10.00"),"initial"),
+            SavingsContribution.Type.ADD);
         CountDownLatch ready=new CountDownLatch(8),start=new CountDownLatch(1);
         ExecutorService pool=Executors.newFixedThreadPool(8);
         List<Future<Boolean>> futures=new ArrayList<>();
@@ -74,7 +76,7 @@ class ConcurrentSavingsContributionIntegrationTests {
 
         SavingsGoal persisted=goals.findById(goal.getId()).orElseThrow();
         assertThat(successful).isEqualTo(8);
-        assertThat(persisted.getCurrentAmount()).isEqualByComparingTo("60.00");
+        assertThat(persisted.getCurrentAmount()).isEqualByComparingTo("70.00");
         assertThat(persisted.getStatus()).isEqualTo(SavingsGoal.Status.ACTIVE);
     }
 }

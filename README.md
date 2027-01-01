@@ -300,13 +300,13 @@ Phase 9 results are labeled separately from the current local rerun.
 
 | Check | Recorded result |
 | --- | --- |
-| Backend | Historical Phase 9 record: 31 passed. GitHub Actions run #5 backend verification passed with PostgreSQL. Current local Java 25 `mvnw.cmd clean verify`: 29 passed, 1 errored, 1 skipped because local PostgreSQL and Docker were unavailable. The current Spring Boot 4.1.3 / Tomcat 11.0.29 package build passed with tests skipped. |
+| Backend | Historical Phase 9 record: 31 passed. GitHub Actions run #5 backend verification passed with PostgreSQL. Run #6 had 30/31 passing; the concurrent savings test expected an underfunded withdrawal to succeed regardless of scheduling. Its setup is fixed in the working tree and test compilation passes locally; full rerun is pending. Local Java 25 `mvnw.cmd clean verify`: 29 passed, 1 errored, 1 skipped because local PostgreSQL and Docker were unavailable. |
 | Frontend unit/component | `npm ci` succeeded; all 15 Vitest/React Testing Library tests passed. |
 | Frontend build/runtime | Production build passed; Vite home route returned HTTP 200. |
 | Production npm dependencies | `npm audit --omit=dev`: zero vulnerabilities after Axios was upgraded to 1.23.0. |
-| Browser acceptance | Historical Phase 9 record: 5 Chromium Playwright container tests passed. Run #5 did not reach browser tests because its backend container was unhealthy; the test-only RSA key permission fix awaits CI verification. Not rerun locally because Docker is unavailable. |
-| Docker | GitHub Actions built both images and validated Compose. Trivy found critical Tomcat and Spring Boot CVEs in run #5; the patched versions pass a targeted advisory rescan. The image scan rerun and container health checks await CI. Local image builds were unavailable because the Docker daemon is not running. |
-| GitHub Actions | Run #5 completed with backend, frontend, npm audit, image builds, and Compose validation passing; it failed on the critical-image scan and Playwright backend startup. The fixes are in this pending push; see [GitHub Actions](https://github.com/vikassampath/pennywise-personal-finance/actions) for the next run. |
+| Browser acceptance | Historical Phase 9 record: 5 Chromium Playwright container tests passed. Run #6 verified stack health and passed all 5 Chromium Playwright tests. |
+| Docker | GitHub Actions run #6 built both images, validated Compose, and passed critical-severity Trivy scans for both images. Run #5's Spring Boot and Tomcat findings were patched. Local image builds are unavailable because the Docker daemon is not running. |
+| GitHub Actions | Run #6 frontend, security, Docker, and Playwright jobs passed. Backend had 30/31 tests pass; the remaining race-sensitive integration test has a deterministic fixture fix pending verification. See [GitHub Actions](https://github.com/vikassampath/pennywise-personal-finance/actions). |
 
 ## Database and Flyway
 
@@ -320,10 +320,11 @@ introduced by a new versioned migration.
 Docker build, npm audit, secret-pattern, and critical container image scan jobs.
 
 GitHub-hosted Actions has executed. Run #4 failed on the Axios advisory and non-executable
-Maven wrapper; both are fixed. Run #5 passed backend verification, frontend checks, production
-dependency audit, Docker builds, and Compose validation, but failed its critical-image scan and
-Playwright stack startup. Spring Boot/Tomcat patches and the CI-only test-key permission fix
-are prepared for the next run. Public deployment and Phase 10 remain pending.
+Maven wrapper; both are fixed. Run #5 found two critical backend image CVEs and failed
+Playwright stack startup. Run #6 passed frontend, security, image build/scanning, Compose, and
+all 5 Playwright container journeys. Its backend job failed one race-sensitive concurrent
+savings test; a deterministic test setup is prepared for the next run. Public deployment and
+Phase 10 remain pending.
 
 ## Environment Configuration
 
@@ -344,7 +345,7 @@ Important variables include:
 
 ## Known Limitations
 
-- The latest GitHub Actions run failed on the critical-image scan and Playwright container startup; fixes await rerun.
+- The latest GitHub Actions run has one backend integration-test failure; its concurrent-savings setup is fixed locally and awaits rerun.
 - Playwright currently covers five container acceptance journeys, not exhaustive browser coverage.
 - Authentication rate limiting is instance-local and not distributed.
 - Transaction CSV export is bounded to 200 rows.
