@@ -1,5 +1,6 @@
 # PennyWise - Secure Personal Finance Platform.
 
+[![GitHub repository](https://img.shields.io/badge/GitHub-pennywise--personal--finance-181717?logo=github)](https://github.com/vikassampath/pennywise-personal-finance)
 [![Java](https://img.shields.io/badge/Java-25-orange)](#technology-stack)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.2-brightgreen)](#technology-stack)
 [![React](https://img.shields.io/badge/React-19-blue)](#technology-stack)
@@ -10,7 +11,10 @@ PennyWise is a secure, multi-user personal finance platform built as a modular m
 helps users track income and expenses, manage budgets, save toward goals, schedule recurring
 transactions, analyze financial trends, and export financial reports.
 
-The implementation is complete through **Phase 9**, with public deployment as Phase 10 pending.
+Phases 1-9 are implemented. Phase 10 prepares production deployment and portfolio materials;
+the public deployment remains pending.
+
+**Repository:** https://github.com/vikassampath/pennywise-personal-finance
 
 ## Overall Progress
 
@@ -29,7 +33,8 @@ The implementation is complete through **Phase 9**, with public deployment as Ph
 - [x] Phase 7 - Advanced Analytics and Financial Reports
 - [x] Phase 8 - Testing and Security Hardening
 - [x] Phase 9 - Docker and CI/CD
-- [ ] Phase 10 - Deployment and Portfolio Presentation
+- [ ] Phase 10 - Deployment and Portfolio Presentation (deployment configuration prepared;
+  public deployment and live verification pending)
 
 ## Features
 
@@ -102,6 +107,18 @@ flowchart LR
 The backend is organized into modular packages such as authentication, user, category,
 transaction, budget, savings, analytics, report, and notification. Financial values use
 `BigDecimal` in Java and `NUMERIC(19,2)` in PostgreSQL.
+
+## Portfolio Summary
+
+PennyWise is presented as a secure modular monolith: a React/TypeScript single-page
+application served by unprivileged Nginx, reverse-proxying to a Java/Spring Boot API and
+PostgreSQL. Flyway owns schema changes, while API and service layers enforce authenticated
+user ownership. The architecture diagram above shows the runtime boundaries and integrations.
+
+## Screenshots
+
+Screenshots will be added after a production deployment is available. No production
+screenshots or live URL are available yet.
 
 ## Project Structure
 
@@ -194,6 +211,45 @@ docker compose --env-file .env -f infra/compose.full.yaml down
 
 Do not run `docker compose down -v` or remove Docker volumes during normal development.
 
+### Production Compose Preparation
+
+`infra/compose.production.yaml` layers production settings over the existing full-stack
+Compose file. It requires Docker Compose 2.24.4 or later, enables secure refresh cookies,
+sets the JWT issuer and trusted browser origin to the same canonical HTTPS origin, and
+binds the frontend only to loopback. Terminate HTTPS at a managed ingress or reverse proxy
+on the deployment host and forward requests to `127.0.0.1:8081` (or the configured
+`APP_PORT`). Do not expose PostgreSQL publicly.
+
+Deployment authentication is not configured in this workspace. To deploy manually:
+
+1. Provision a Docker host with Docker Compose 2.24.4+, a DNS name, persistent storage, and
+   an HTTPS ingress/reverse proxy. Terminate TLS there and route the public hostname to the
+   loopback-bound frontend port; do not publish that port directly to the internet.
+2. Use the host/provider secret manager to inject `POSTGRES_PASSWORD` (a newly generated
+   strong value) and create the RSA key files at `.secrets/jwt-private.pem` and
+   `.secrets/jwt-public.pem` on the host. Restrict access to the deployment account. Never
+   add these files or secret values to Git, the container image, or logs.
+3. Set non-secret Compose values in the deployment environment: `POSTGRES_DB=finance_db`,
+   `POSTGRES_USER=finance_app`, `APP_BASE_URL=https://<your-domain>`,
+   `APP_PORT=8081`, and `JWT_AUDIENCE=finance-api`. Keep secret values in the provider's
+   secret manager; if a protected env file is unavoidable, keep it outside the repository
+   and restrict its filesystem permissions.
+4. Check out the `main` branch on the host, then run from the repository root:
+
+   ```powershell
+   docker compose --env-file <protected-env-file> -f infra/compose.full.yaml -f infra/compose.production.yaml config --quiet
+   docker compose --env-file <protected-env-file> -f infra/compose.full.yaml -f infra/compose.production.yaml up -d --build
+   ```
+
+   Replace `<protected-env-file>` with the path to the host-managed Compose environment
+   file, or omit `--env-file` when the provider securely injects all required variables.
+   Do not run `down -v`; preserve the named PostgreSQL volume and take provider-managed
+   backups before upgrades.
+5. Verify `https://<your-domain>/healthz` and
+   `https://<your-domain>/api/v1/health`, then confirm PostgreSQL is healthy in
+   `docker compose ps`. Exercise registration, login, refresh, and logout over HTTPS with
+   a dedicated test account. Do not report the service as live until these checks pass.
+
 ## Local Development
 
 Backend:
@@ -236,6 +292,21 @@ The Playwright configuration verifies critical container journeys, including log
 loading, protected-route redirects, React Router fallbacks, and real registration through
 the application API.
 
+### Recorded Phase 9 Verification Results
+
+These are the existing verification results documented in
+[`docs/security-review.md`](docs/security-review.md); they were not rerun as part of Phase 10.
+
+| Check | Recorded result |
+| --- | --- |
+| Backend | 31 tests passed with `mvnw.cmd clean verify` |
+| Frontend unit/component | 15 Vitest and React Testing Library tests passed |
+| Browser acceptance | 5 Chromium Playwright container tests passed |
+| TypeScript and production build | Configuration checks and production build passed |
+| Production npm dependencies | `npm audit --omit=dev`: zero vulnerabilities found |
+| Container smoke and persistence | PostgreSQL, backend, and frontend health checks passed; synthetic data survived service restarts |
+| GitHub Actions | Configured locally; no hosted run is claimed |
+
 ## Database and Flyway
 
 The existing schema is managed by Flyway migrations V1 through V7. Migrations V1–V7 are
@@ -276,10 +347,28 @@ Important variables include:
 - Public deployment has not been completed.
 - No public hosting provider or deployment URL is configured.
 
-## Future Roadmap
+## 10-Phase Roadmap
 
-Phase 10 is reserved for deployment and portfolio presentation. It may cover public hosting,
-production secrets, HTTPS, release automation, monitoring, and portfolio documentation.
+1. **Foundation:** establish the Java/Spring Boot backend, React frontend, and project tooling.
+2. **Authentication:** add registration, login, token security, CSRF, and account protections.
+3. **Transactions and categories:** build ownership-aware income, expense, and category flows.
+4. **Dashboard:** summarize user-scoped balances, activity, and financial periods.
+5. **Budgets:** manage monthly limits and spending alerts.
+6. **Savings and recurring transactions:** track goals, contribution history, and schedules.
+7. **Analytics and reports:** provide financial summaries, comparisons, and exports.
+8. **Testing and security hardening:** verify security controls, tests, and financial behavior.
+9. **Docker and CI/CD:** containerize the application and configure automated workflows.
+10. **Deployment and portfolio presentation:** deploy with managed secrets and HTTPS, verify
+    production behavior, and publish portfolio documentation.
+
+## Deployment
+
+**Live application:** `https://<deployment-url>` (not deployed or verified yet).
+**Repository:** https://github.com/vikassampath/pennywise-personal-finance
+
+The repository link and architecture summary above are the portfolio information currently
+available. Replace the deployment placeholder and add screenshots only after a successful
+production health, authentication, and database-connectivity check.
 
 ## License
 

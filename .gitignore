@@ -3,6 +3,18 @@
 *.pem
 .env.*
 !.env.example
+*.key
+*.p12
+*.pfx
+*.jks
+*.password
+*.passwd
+*.credentials
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
 
 node_modules/
 dist/
