@@ -11,8 +11,9 @@ PennyWise is a secure, multi-user personal finance platform built as a modular m
 helps users track income and expenses, manage budgets, save toward goals, schedule recurring
 transactions, analyze financial trends, and export financial reports.
 
-Phases 1-9 are implemented. Phase 10 prepares production deployment and portfolio materials;
-the public deployment remains pending.
+Phases 1-9 are implemented. Phase 10 is **IN PROGRESS**: deployment preparation is complete,
+but no hosting provider account is configured in this workspace, so public deployment and
+live verification remain pending.
 
 **Repository:** https://github.com/vikassampath/pennywise-personal-finance
 
@@ -33,8 +34,8 @@ the public deployment remains pending.
 - [x] Phase 7 - Advanced Analytics and Financial Reports
 - [x] Phase 8 - Testing and Security Hardening
 - [x] Phase 9 - Docker and CI/CD
-- [ ] Phase 10 - Deployment and Portfolio Presentation (deployment configuration prepared;
-  public deployment and live verification pending)
+- [ ] Phase 10 - Deployment and Portfolio Presentation (**IN PROGRESS**; provider access is
+  not configured; public deployment and live verification pending)
 
 ## Features
 
@@ -323,8 +324,9 @@ GitHub-hosted Actions has executed. Run #4 failed on the Axios advisory and non-
 Maven wrapper; both are fixed. Run #5 found two critical backend image CVEs and failed
 Playwright stack startup. Run #6 passed frontend, security, image build/scanning, Compose, and
 all 5 Playwright container journeys; its backend job exposed a race-sensitive concurrent
-savings test. Run #7 passed all five jobs after fixing that test setup. Public deployment and
-Phase 10 remain pending. The run emitted non-blocking GitHub Actions warnings about
+savings test. Run #7 passed all five jobs after fixing that test setup. Phase 10 remains
+in progress pending provider access, public deployment, and live verification. The run emitted
+non-blocking GitHub Actions warnings about
 `actions/setup-java@v4` deprecation and Node.js 20 action runtimes.
 
 ## Environment Configuration
