@@ -100,6 +100,7 @@ jobs:
           mkdir -p .secrets
           openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out .secrets/jwt-private.pem
           openssl pkey -in .secrets/jwt-private.pem -pubout -out .secrets/jwt-public.pem
+          chmod 644 .secrets/jwt-private.pem
       - name: Start container stack
         env:
           POSTGRES_PASSWORD: test-only-placeholder

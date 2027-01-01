@@ -115,7 +115,7 @@ The platform will use a modular monolith architecture. It will expose REST APIs 
 ### Backend
 
 - Java 25 LTS
-- Spring Boot 4.1.2
+- Spring Boot 4.1.3
 - Spring Security
 - Spring Data JPA
 - Hibernate

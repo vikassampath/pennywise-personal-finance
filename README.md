@@ -2,7 +2,7 @@
 
 [![GitHub repository](https://img.shields.io/badge/GitHub-pennywise--personal--finance-181717?logo=github)](https://github.com/vikassampath/pennywise-personal-finance)
 [![Java](https://img.shields.io/badge/Java-25-orange)](#technology-stack)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.2-brightgreen)](#technology-stack)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.3-brightgreen)](#technology-stack)
 [![React](https://img.shields.io/badge/React-19-blue)](#technology-stack)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18.7-blue)](#technology-stack)
 [![License](https://img.shields.io/badge/license-not%20specified-lightgrey)](#license)
@@ -84,7 +84,7 @@ the public deployment remains pending.
 
 | Area | Technology |
 | --- | --- |
-| Backend | Java 25, Spring Boot 4.1.2, Spring Security, Spring Data JPA |
+| Backend | Java 25, Spring Boot 4.1.3, Spring Security, Spring Data JPA |
 | Database | PostgreSQL 18.7, Flyway |
 | Frontend | React 19, TypeScript, Vite, Tailwind CSS 4 |
 | Frontend State | TanStack Query, React Hook Form, Zod |
@@ -292,20 +292,21 @@ The Playwright configuration verifies critical container journeys, including log
 loading, protected-route redirects, React Router fallbacks, and real registration through
 the application API.
 
-### Recorded Phase 9 Verification Results
+### Phase 9 and Current Verification Results
 
 These are the existing verification results documented in
-[`docs/security-review.md`](docs/security-review.md); they were not rerun as part of Phase 10.
+[`docs/security-review.md`](docs/security-review.md), together with Phase 10 checks. Historical
+Phase 9 results are labeled separately from the current local rerun.
 
 | Check | Recorded result |
 | --- | --- |
-| Backend | 31 tests passed with `mvnw.cmd clean verify` |
-| Frontend unit/component | 15 Vitest and React Testing Library tests passed |
-| Browser acceptance | 5 Chromium Playwright container tests passed |
-| TypeScript and production build | Configuration checks and production build passed |
-| Production npm dependencies | `npm audit --omit=dev`: zero vulnerabilities found |
-| Container smoke and persistence | PostgreSQL, backend, and frontend health checks passed; synthetic data survived service restarts |
-| GitHub Actions | Configured locally; no hosted run is claimed |
+| Backend | Historical Phase 9 record: 31 passed. GitHub Actions run #5 backend verification passed with PostgreSQL. Current local Java 25 `mvnw.cmd clean verify`: 29 passed, 1 errored, 1 skipped because local PostgreSQL and Docker were unavailable. The current Spring Boot 4.1.3 / Tomcat 11.0.29 package build passed with tests skipped. |
+| Frontend unit/component | `npm ci` succeeded; all 15 Vitest/React Testing Library tests passed. |
+| Frontend build/runtime | Production build passed; Vite home route returned HTTP 200. |
+| Production npm dependencies | `npm audit --omit=dev`: zero vulnerabilities after Axios was upgraded to 1.23.0. |
+| Browser acceptance | Historical Phase 9 record: 5 Chromium Playwright container tests passed. Run #5 did not reach browser tests because its backend container was unhealthy; the test-only RSA key permission fix awaits CI verification. Not rerun locally because Docker is unavailable. |
+| Docker | GitHub Actions built both images and validated Compose. Trivy found critical Tomcat and Spring Boot CVEs in run #5; the patched versions pass a targeted advisory rescan. The image scan rerun and container health checks await CI. Local image builds were unavailable because the Docker daemon is not running. |
+| GitHub Actions | Run #5 completed with backend, frontend, npm audit, image builds, and Compose validation passing; it failed on the critical-image scan and Playwright backend startup. The fixes are in this pending push; see [GitHub Actions](https://github.com/vikassampath/pennywise-personal-finance/actions) for the next run. |
 
 ## Database and Flyway
 
@@ -318,8 +319,11 @@ introduced by a new versioned migration.
 [.github/workflows/ci.yml](.github/workflows/ci.yml) defines backend, frontend, Playwright,
 Docker build, npm audit, secret-pattern, and critical container image scan jobs.
 
-The workflow is locally implemented and validated. Its first GitHub execution is pending
-after repository push.
+GitHub-hosted Actions has executed. Run #4 failed on the Axios advisory and non-executable
+Maven wrapper; both are fixed. Run #5 passed backend verification, frontend checks, production
+dependency audit, Docker builds, and Compose validation, but failed its critical-image scan and
+Playwright stack startup. Spring Boot/Tomcat patches and the CI-only test-key permission fix
+are prepared for the next run. Public deployment and Phase 10 remain pending.
 
 ## Environment Configuration
 
@@ -340,10 +344,12 @@ Important variables include:
 
 ## Known Limitations
 
-- GitHub Actions is configured but has not yet had its first GitHub-hosted run.
+- The latest GitHub Actions run failed on the critical-image scan and Playwright container startup; fixes await rerun.
 - Playwright currently covers five container acceptance journeys, not exhaustive browser coverage.
 - Authentication rate limiting is instance-local and not distributed.
 - Transaction CSV export is bounded to 200 rows.
+- The full backend verification requires a reachable PostgreSQL service; the local Docker daemon was unavailable during this rerun.
+- Docker image builds and Playwright container journeys could not be run locally without the Docker daemon.
 - Public deployment has not been completed.
 - No public hosting provider or deployment URL is configured.
 

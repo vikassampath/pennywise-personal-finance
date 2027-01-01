@@ -2,7 +2,7 @@
 
 ## Project Scope
 
-Implement a secure modular-monolith personal finance platform with Java 25, Spring Boot 4.1.2, Spring Security, Spring Data JPA, PostgreSQL 18, React, and TypeScript.
+Implement a secure modular-monolith personal finance platform with Java 25, Spring Boot 4.1.3, Spring Security, Spring Data JPA, PostgreSQL 18, React, and TypeScript.
 
 Work only within the feature and module requested. Do not create unrelated files or modify existing behavior without evidence of a defect or requirement. Keep business rules, API contracts, migrations, tests, and documentation synchronized.
 
