@@ -376,6 +376,11 @@ Important variables include:
 **Live application:** `https://<deployment-url>` (not deployed or verified yet).
 **Repository:** https://github.com/vikassampath/pennywise-personal-finance
 
+The repository also includes a separate Render portfolio-demo blueprint in `render.yaml`
+and `deploy/render/`. It uses a temporary Free PostgreSQL database that expires after 30
+days; it is not a durable production deployment and has not been deployed or verified. Use
+synthetic data only.
+
 The repository link and architecture summary above are the portfolio information currently
 available. Replace the deployment placeholder and add screenshots only after a successful
 production health, authentication, and database-connectivity check.
